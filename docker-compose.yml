@@ -1,0 +1,36 @@
+# Local development: the Vite dev server in a container, with the source
+# bind-mounted for hot reload. node_modules lives in a named volume so the
+# host's copy never shadows the image's; `just rebuild` resets it after a
+# change to Dev.Dockerfile or package.json.
+#
+#   http://localhost:8000/  -> frontend (React + Vite dev server)
+#
+# The release image builds from frontend/Dockerfile (`just image`).
+
+services:
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dev.Dockerfile
+    # Published on 127.0.0.1 only: without an address Docker publishes on
+    # every interface. Set FRONTEND_BIND=0.0.0.0 to share it on the LAN.
+    ports:
+      - "${FRONTEND_BIND:-127.0.0.1}:${FRONTEND_PORT:-8000}:3000"
+    # Vite reads .env from frontend/, not the repo root: load the root .env
+    # into the container so the VITE_* settings reach it.
+    env_file:
+      - path: .env
+        required: false
+    volumes:
+      - ./frontend:/app
+      - frontend-node-modules:/app/node_modules
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"fetch('http://127.0.0.1:3000/').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))\""]
+      interval: 1s
+      timeout: 2s
+      retries: 30
+      start_period: 1s
+
+volumes:
+  frontend-node-modules:

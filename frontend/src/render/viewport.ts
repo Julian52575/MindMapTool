@@ -1,0 +1,41 @@
+import type { Bounds } from "./layout";
+
+/** Screen = world × scale + (x, y). */
+export interface Viewport {
+  x: number;
+  y: number;
+  scale: number;
+}
+
+export const MIN_SCALE = 0.1;
+export const MAX_SCALE = 4;
+
+const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+
+/** Zooms by `factor` keeping the screen point (px, py) still. */
+export function zoomAt(v: Viewport, factor: number, px: number, py: number): Viewport {
+  const scale = clamp(v.scale * factor, MIN_SCALE, MAX_SCALE);
+  const k = scale / v.scale;
+  return { scale, x: px - (px - v.x) * k, y: py - (py - v.y) * k };
+}
+
+export function pan(v: Viewport, dx: number, dy: number): Viewport {
+  return { ...v, x: v.x + dx, y: v.y + dy };
+}
+
+/** Fits `b` inside a `width` × `height` screen with a margin, never zooming past 1. */
+export function fit(b: Bounds, width: number, height: number, margin = 40): Viewport {
+  const w = Math.max(1, b.maxX - b.minX);
+  const h = Math.max(1, b.maxY - b.minY);
+  const scale = clamp(Math.min((width - margin * 2) / w, (height - margin * 2) / h, 1), MIN_SCALE, MAX_SCALE);
+  return { scale, x: width / 2 - ((b.minX + b.maxX) / 2) * scale, y: height / 2 - ((b.minY + b.maxY) / 2) * scale };
+}
+
+/** Pans just enough to bring the world point (wx, wy) back on screen. */
+export function ensureVisible(v: Viewport, wx: number, wy: number, width: number, height: number, margin = 80): Viewport {
+  const sx = wx * v.scale + v.x;
+  const sy = wy * v.scale + v.y;
+  const dx = sx < margin ? margin - sx : sx > width - margin ? width - margin - sx : 0;
+  const dy = sy < margin ? margin - sy : sy > height - margin ? height - margin - sy : 0;
+  return dx || dy ? pan(v, dx, dy) : v;
+}
