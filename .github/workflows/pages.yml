@@ -33,16 +33,26 @@ jobs:
 
       - uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
 
-      - name: Install dependencies
-        run: nix develop --command just install
-
-      - name: just check
-        run: nix develop --command just check
+      # Before the first `nix develop`: its shellHook would otherwise create .env
+      # from .env.example and source it, blanking these values.
+      - name: Write .env
         # Public values that end up in the browser bundle: repository variables, not secrets.
         env:
           VITE_GOOGLE_CLIENT_ID: ${{ vars.VITE_GOOGLE_CLIENT_ID }}
           VITE_GOOGLE_API_KEY: ${{ vars.VITE_GOOGLE_API_KEY }}
           VITE_GOOGLE_APP_ID: ${{ vars.VITE_GOOGLE_APP_ID }}
+        run: |
+          {
+            printf 'VITE_GOOGLE_CLIENT_ID=%s\n' "$VITE_GOOGLE_CLIENT_ID"
+            printf 'VITE_GOOGLE_API_KEY=%s\n' "$VITE_GOOGLE_API_KEY"
+            printf 'VITE_GOOGLE_APP_ID=%s\n' "$VITE_GOOGLE_APP_ID"
+          } > .env
+
+      - name: Install dependencies
+        run: nix develop --command just install
+
+      - name: just check
+        run: nix develop --command just check
 
       - name: Keep the Playwright report
         if: failure()
