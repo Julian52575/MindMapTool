@@ -2,6 +2,7 @@
 # does not apply here.
 node_modules
 dist
+dist-e2e
 coverage
 *.local
 Dev.Dockerfile

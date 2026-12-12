@@ -16,9 +16,10 @@ export default defineConfig({
     { name: "chromium", use: { ...devices["Desktop Chrome"], viewport: { width: 1400, height: 900 } } },
     { name: "firefox", use: { ...devices["Desktop Firefox"], viewport: { width: 1400, height: 900 } } },
   ],
-  // The production build, under the GitHub Pages path, as users get it.
+  // The production build, under the GitHub Pages path, as users get it. Its own
+  // outDir: the dummy client below must never end up in the deployed dist/.
   webServer: {
-    command: `npm run build && npx vite preview --host 127.0.0.1 --port ${PORT} --strictPort`,
+    command: `npm run build -- --outDir dist-e2e && npx vite preview --outDir dist-e2e --host 127.0.0.1 --port ${PORT} --strictPort`,
     url: `http://127.0.0.1:${PORT}/MindMapTool/`,
     reuseExistingServer: !process.env.CI,
     // A dummy client turns the Google UI on; google.spec.ts stubs Google itself (D37).
