@@ -136,3 +136,6 @@ Child order is the clockwise order in the radial layout. `id` is optional on inp
 | D77 | A node has at most eight children: adding (bubble, keyboard, panel) and moving into a full node are refused, with a message. Larger maps from elsewhere still open. |
 | D78 | Icons are picked from a grid of 64 emoji opened from the panel (plus "No icon"), by click or with the arrow keys, Enter and Escape; an icon from elsewhere that is not in the grid is still shown. |
 | D79 | Deleting a node that has grandchildren asks for confirmation first, naming how many nodes go with it (Cancel is the default); nodes with children only, and leaves, are deleted at once. Undo restores either. |
+| D80 | At 800 px wide or less, the node panel sits below the map and shares the window with it; its height is resizable by dragging its top edge (from 80 px to 60 % of the window) and kept in the settings. |
+| D81 | Every resize line shows a grip. Enter on a focused line cycles its area through fully visible, half and hidden; "fully visible" is the full height for the toolbar and the default size for the node panel. |
+| D82 | The header and footer use a darker background than the rest of the page, in both themes. |

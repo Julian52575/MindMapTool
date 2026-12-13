@@ -86,6 +86,7 @@ const en = {
       confirm: "Delete branch",
     },
     resize: "Resize the node panel",
+    resizeHeight: "Resize the node panel height",
     currentTags: "Current tags",
     removeTag: "Remove tag {{tag}}",
     addTag: "Add a tag",

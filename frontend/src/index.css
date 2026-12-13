@@ -3,6 +3,7 @@
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --bg: #f6f6f4;
   --surface: #ffffff;
+  --chrome: #e2e2dd;
   --text: #1a1a1a;
   --muted: #555555;
   --border: #c4c4c4;
@@ -27,6 +28,7 @@
   color-scheme: dark;
   --bg: #161616;
   --surface: #222222;
+  --chrome: #0a0a0a;
   --text: #f0f0f0;
   --muted: #b5b5b5;
   --border: #4a4a4a;
@@ -109,7 +111,7 @@ header {
   align-items: center;
   gap: 1.5rem;
   padding: 0.4rem 1rem;
-  background: var(--surface);
+  background: var(--chrome);
   border-bottom: 1px solid var(--border);
 }
 .brand {
@@ -133,6 +135,7 @@ header a[aria-current="page"] {
 }
 
 main {
+  position: relative;
   min-height: 0;
   overflow: auto;
 }
@@ -148,7 +151,7 @@ footer {
   font-size: 0.85rem;
   color: var(--muted);
   border-top: 1px solid var(--border);
-  background: var(--surface);
+  background: var(--chrome);
 }
 
 button,
@@ -292,6 +295,28 @@ fieldset {
 .resize-handle.vertical:focus-visible {
   background: linear-gradient(var(--accent), var(--accent)) center / 3px 100% no-repeat;
 }
+/* A grip that shows the line can be dragged before the pointer reaches it. */
+.resize-handle::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  width: 3rem;
+  height: 7px;
+  border: 1px solid var(--muted);
+  border-radius: 999px;
+  background: var(--surface);
+}
+.resize-handle.vertical::after {
+  width: 7px;
+  height: 3rem;
+}
+.resize-handle:hover::after,
+.resize-handle:focus-visible::after {
+  border-color: var(--accent);
+  background: var(--accent);
+}
 .resizable-top {
   flex: none;
 }
@@ -409,6 +434,7 @@ fieldset {
   flex: 1;
   min-height: 0;
   display: grid;
+  overflow: hidden;
 }
 .canvas {
   position: relative;
@@ -459,6 +485,7 @@ fieldset {
   gap: 0.3rem;
 }
 .panel {
+  position: relative;
   overflow: auto;
   padding: 0.5rem 1rem 1rem;
   background: var(--surface);
@@ -627,18 +654,39 @@ fieldset {
   padding: 0 1rem 1rem;
 }
 
+.workspace > .resize-handle.horizontal {
+  display: none;
+}
+@media (min-width: 801px) {
+  .workspace.no-width > .panel {
+    display: none;
+  }
+}
+
 @media (max-width: 800px) {
   .workspace {
     grid-template-columns: 1fr !important;
-    grid-template-rows: 1fr auto;
+    grid-template-rows: minmax(10rem, 1fr) auto auto;
+  }
+  .toolbar {
+    gap: 0.3rem 0.6rem;
+    padding: 0.4rem 0.5rem;
+  }
+  .toolbar :is(button, select) {
+    padding: 0.2rem 0.5rem;
   }
   .resize-handle.vertical {
     display: none;
   }
+  .workspace > .resize-handle.horizontal {
+    display: block;
+  }
   .panel {
     border-left: none;
-    border-top: 1px solid var(--border);
-    max-height: 45vh;
+    height: var(--panel-height);
+  }
+  .workspace.no-height > .panel {
+    display: none;
   }
 }
 
@@ -707,9 +755,10 @@ fieldset {
 }
 :root:fullscreen .workspace {
   grid-template-columns: 1fr !important;
+  grid-template-rows: 1fr;
 }
 :root:fullscreen .workspace > .panel,
-:root:fullscreen .resize-handle.vertical {
+:root:fullscreen .workspace > .resize-handle {
   display: none;
 }
 :root:fullscreen footer {

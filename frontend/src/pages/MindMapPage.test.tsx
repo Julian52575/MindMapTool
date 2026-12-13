@@ -254,6 +254,31 @@ describe("Mind mapping page additions", () => {
     expect(app.store.getState().settings.panelWidth).toBe(240);
   });
 
+  it("resizes the stacked node panel by its top edge and keeps the height", async () => {
+    const { app } = await renderApp({ records: [record("M", mindMap(topic("r", "Root")))], settings: { openTabs: ["M"], activeTab: "M" } });
+    const handle = screen.getByRole("separator", { name: "Resize the node panel height" });
+    const start = Math.round(window.innerHeight * 0.3);
+    expect(handle).toHaveAttribute("aria-valuenow", String(start));
+    fireEvent.keyDown(handle, { key: "ArrowUp" });
+    expect(app.store.getState().settings.panelHeight).toBe(start + 16);
+    fireEvent.pointerDown(handle, { button: 0, pointerId: 1, clientY: 500 });
+    fireEvent.pointerMove(handle, { pointerId: 1, clientY: 550 });
+    fireEvent.pointerUp(handle, { pointerId: 1, clientY: 550 });
+    expect(app.store.getState().settings.panelHeight).toBe(start - 34);
+    fireEvent.keyDown(handle, { key: "Home" });
+    expect(app.store.getState().settings.panelHeight).toBe(80);
+  });
+
+  it("cycles the node panel through visible, half and hidden with Enter", async () => {
+    const { app } = await renderApp({ records: [record("M", mindMap(topic("r", "Root")))], settings: { openTabs: ["M"], activeTab: "M" } });
+    const handle = screen.getByRole("separator", { name: "Resize the node panel" });
+    const widths = [170, 0, 340].map(() => {
+      fireEvent.keyDown(handle, { key: "Enter" });
+      return app.store.getState().settings.panelWidth;
+    });
+    expect(widths).toEqual([170, 0, 340]);
+  });
+
   it("gives the main node a colour of its own, never inherited", async () => {
     const user = userEvent.setup();
     const { app } = await renderApp({ records: [record("M", mindMap(topic("r", "Root", [topic("a", "A")])))], settings: { openTabs: ["M"], activeTab: "M" } });

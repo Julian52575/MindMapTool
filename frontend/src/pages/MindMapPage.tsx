@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import { MapCanvas, type CanvasCommand } from "../components/MapCanvas";
 import { NewMapDialog } from "../components/MapDialogs";
@@ -20,6 +20,7 @@ import { allTags, renameChange, resolveTarget, splitKey } from "../state/selecto
 
 const PANEL_DEFAULT = 340;
 const PANEL_MIN = 240;
+const PANEL_MIN_HEIGHT = 80;
 
 function TabBar() {
   const { t } = useTranslation();
@@ -54,6 +55,8 @@ export function MindMapPage({ theme }: { theme: ResolvedTheme }) {
   const toolbarHeight = useApp((s) => s.settings.toolbarHeight);
   const panelWidth = useApp((s) => s.settings.panelWidth) ?? PANEL_DEFAULT;
   const [livePanel, setLivePanel] = useState<number | null>(null);
+  const savedHeight = useApp((s) => s.settings.panelHeight);
+  const [liveHeight, setLiveHeight] = useState<number | null>(null);
   const [filter, setFilter] = useState<Set<string>>(new Set());
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState<{ key: string; initial?: string } | null>(null);
@@ -66,6 +69,11 @@ export function MindMapPage({ theme }: { theme: ResolvedTheme }) {
   // A tag that no node carries any more drops out of the filter by itself.
   const highlight = useMemo(() => new Set(tags.filter((tag) => filter.has(tag))), [tags, filter]);
   const panelMax = Math.max(PANEL_MIN, Math.round(window.innerWidth * 0.7));
+
+  const width = Math.min(livePanel ?? panelWidth, panelMax);
+  const heightMax = Math.max(PANEL_MIN_HEIGHT, Math.round(window.innerHeight * 0.6));
+  const heightDefault = Math.round(window.innerHeight * 0.3);
+  const panelHeight = Math.min(liveHeight ?? savedHeight ?? heightDefault, heightMax);
 
   const addAt = (key: string) => {
     const angle = layout && plusAngle(layout, key);
@@ -155,7 +163,10 @@ export function MindMapPage({ theme }: { theme: ResolvedTheme }) {
           {creating && <NewMapDialog onClose={() => setCreating(false)} />}
         </div>
       ) : (
-        <div className="workspace" style={{ gridTemplateColumns: `minmax(0, 1fr) auto ${Math.min(livePanel ?? panelWidth, panelMax)}px` }}>
+        <div
+          className={`workspace${width ? "" : " no-width"}${panelHeight ? "" : " no-height"}`}
+          style={{ gridTemplateColumns: `minmax(0, 1fr) auto ${width}px`, "--panel-height": `${panelHeight}px` } as CSSProperties}
+        >
           <MapCanvas
             layout={layout}
             theme={theme}
@@ -175,12 +186,25 @@ export function MindMapPage({ theme }: { theme: ResolvedTheme }) {
           <ResizeHandle
             label={t("panel.resize")}
             orientation="vertical"
-            value={Math.min(livePanel ?? panelWidth, panelMax)}
+            value={width}
             min={PANEL_MIN}
             max={panelMax}
+            full={PANEL_DEFAULT}
             direction={-1}
             onLive={setLivePanel}
             onCommit={(w) => app.setSettings({ panelWidth: w })}
+          />
+          {/* Only one of the two handles is displayed, depending on the window's width. */}
+          <ResizeHandle
+            label={t("panel.resizeHeight")}
+            orientation="horizontal"
+            value={panelHeight}
+            min={PANEL_MIN_HEIGHT}
+            max={heightMax}
+            full={heightDefault}
+            direction={-1}
+            onLive={setLiveHeight}
+            onCommit={(h) => app.setSettings({ panelHeight: h })}
           />
           <p className="sr-only" role="status" aria-live="polite">
             {describe()}

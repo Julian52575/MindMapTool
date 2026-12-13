@@ -12,6 +12,7 @@ export interface Settings {
   toolbarHeight: number | null;
   /** Width of the node panel in pixels; null = the default width. */
   panelWidth: number | null;
+  panelHeight: number | null;
   openTabs: string[];
   activeTab: string | null;
 }
@@ -24,6 +25,7 @@ export const DEFAULT_SETTINGS: Settings = {
   aiTool: "claude",
   toolbarHeight: null,
   panelWidth: null,
+  panelHeight: null,
   openTabs: [],
   activeTab: null,
 };
@@ -53,7 +55,8 @@ export function loadSettings(storage: Pick<Storage, "getItem"> = localStorage): 
     exportFormat: s.exportFormat === "svg" ? "svg" : "png",
     aiTool: typeof s.aiTool === "string" ? s.aiTool : d.aiTool,
     toolbarHeight: typeof s.toolbarHeight === "number" && s.toolbarHeight >= 0 ? Math.round(s.toolbarHeight) : null,
-    panelWidth: typeof s.panelWidth === "number" && s.panelWidth > 0 ? Math.round(s.panelWidth) : null,
+    panelWidth: typeof s.panelWidth === "number" && s.panelWidth >= 0 ? Math.round(s.panelWidth) : null,
+    panelHeight: typeof s.panelHeight === "number" && s.panelHeight >= 0 ? Math.round(s.panelHeight) : null,
     openTabs: [...new Set(tabs)],
     activeTab: typeof s.activeTab === "string" && tabs.includes(s.activeTab) ? s.activeTab : (tabs[0] ?? null),
   };
