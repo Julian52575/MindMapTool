@@ -4,7 +4,7 @@ import pathlib
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent / "frontend"
-SKIP = {"node_modules", "dist", "coverage", "playwright-report", "test-results"}
+SKIP = {"node_modules", "dist", "dist-e2e", "coverage", "playwright-report", "test-results"}
 EXT = {".js", ".jsx", ".mjs", ".cjs"}
 
 bad = [
