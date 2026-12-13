@@ -66,6 +66,8 @@ const GROWTH = 1.22;
 /** Deep trees would otherwise give the root a giant node. */
 export const MAX_LEVEL = 5;
 const ROOT_BONUS = 1.15;
+/** Extra scale by depth: most maps stop at depth 3, so the upper branches get more room (D83). */
+const DEPTH_BOOST: Record<number, number> = { 1: 1.25, 2: 1.12 };
 const MAX_CHARS = 28;
 
 export const nodeKey = (folder: string, id: string) => `${folder}/${id}`;
@@ -75,8 +77,10 @@ export function displayTitle(title: string): string {
   return t.length > MAX_CHARS ? `${t.slice(0, MAX_CHARS - 1)}…` : t;
 }
 
-export function fontSizeFor(level: number, isRoot: boolean): number {
-  return Math.round(BASE_FONT * GROWTH ** Math.min(level, MAX_LEVEL) * (isRoot ? ROOT_BONUS : 1));
+export function fontSizeFor(level: number, depth: number): number {
+  // Capped after the boost so a deep branch never outgrows the main node.
+  const scale = Math.min(GROWTH ** level * (DEPTH_BOOST[depth] ?? 1), GROWTH ** MAX_LEVEL);
+  return Math.round(BASE_FONT * scale * (depth === 0 ? ROOT_BONUS : 1));
 }
 
 export function nodeSize(title: string, icon: string | undefined, fontSize: number, bold: boolean): { width: number; height: number } {
@@ -123,11 +127,11 @@ function build(
   rendered: Set<string>,
   opts: LayoutOptions,
   memo: Levels,
-  isRoot = false,
+  depth = 0,
 ): VNode {
   const level = levelOf(node, getMap, memo);
-  const fontSize = fontSizeFor(level, isRoot);
-  const style = { level, fontSize, bold: isRoot };
+  const fontSize = fontSizeFor(level, depth);
+  const style = { level, fontSize, bold: depth === 0 };
   if (isPointer(node)) {
     const { folder: sub, visible } = node.subMap;
     const subMap = getMap(sub);
@@ -144,7 +148,7 @@ function build(
       return leaf({ ...common, hiddenCount: 0, pointer: { folder: sub, visible, marker: "elsewhere" } });
     if (!open) return leaf({ ...common, collapsed: root.collapsed, hiddenCount: root.children.length, pointer: { folder: sub, visible } });
     rendered.add(sub);
-    const children = root.children.map((c) => build(sub, c, colour, getMap, rendered, opts, memo));
+    const children = root.children.map((c) => build(sub, c, colour, getMap, rendered, opts, memo, depth + 1));
     return withChildren({ ...common, hiddenCount: 0, pointer: { folder: sub, visible } }, children);
   }
   const topic = node as TopicNode;
@@ -164,7 +168,7 @@ function build(
     childCount: topic.children.length,
   };
   if (topic.collapsed && !opts.expandAll) return leaf({ ...base, hiddenCount: topic.children.length });
-  const children = topic.children.map((c) => build(folder, c, colour, getMap, rendered, opts, memo));
+  const children = topic.children.map((c) => build(folder, c, colour, getMap, rendered, opts, memo, depth + 1));
   return withChildren({ ...base, hiddenCount: 0 }, children);
 }
 
@@ -204,7 +208,7 @@ export function layoutMap(folder: string, getMap: (folder: string) => MindMap | 
   const map = getMap(folder);
   if (!map) return null;
   const rendered = new Set([folder]);
-  const tree = build(folder, map.root, undefined, getMap, rendered, opts, new Map(), true);
+  const tree = build(folder, map.root, undefined, getMap, rendered, opts, new Map());
 
   const rings: VNode[][] = [];
   const collect = (v: VNode, d: number) => {

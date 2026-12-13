@@ -58,9 +58,10 @@ describe("the + bubble (D69, D77)", () => {
   });
 
   it("grows with its node", () => {
-    const layout = lay(t("r", [t("a", [t("b")])]));
+    const layout = lay(t("r", [t("a", [t("b", [t("c")])])]));
     const radius = (id: string) => plusRadius(nodeShape(layout.byKey.get(`M/${id}`)!, "light"));
-    expect(radius("b")).toBe(11);
+    expect(radius("c")).toBe(11);
+    expect(radius("b")).toBeGreaterThan(radius("c"));
     expect(radius("a")).toBeGreaterThan(radius("b"));
     expect(radius("r")).toBeGreaterThan(radius("a"));
   });

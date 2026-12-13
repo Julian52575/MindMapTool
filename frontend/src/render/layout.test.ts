@@ -129,12 +129,12 @@ describe("branches fan outward", () => {
 
 describe("node sizes", () => {
   it("grows a step per generation below a node, and the main node more, in bold", () => {
-    // R → A → B → C: C is the default size, B +1, A +2, R +3 plus the main-node bonus
+    // R → A → B → C: one step per generation below, plus the depth boost on A and B
     const layout = layoutMap("M", lookup({ M: m(t("r", [t("a", [t("b", [t("c")])])])) }))!;
     const at = (id: string) => layout.byKey.get(`M/${id}`)!;
     expect([at("c"), at("b"), at("a")].map((n) => n.level)).toEqual([0, 1, 2]);
     // each generation is a clearly visible step: about a fifth bigger
-    expect([at("c"), at("b"), at("a")].map((n) => n.fontSize)).toEqual([BASE_FONT, 17, 21]);
+    expect([at("c"), at("b"), at("a")].map((n) => n.fontSize)).toEqual([BASE_FONT, 19, 26]);
     expect(at("r").fontSize).toBeGreaterThanOrEqual(29);
     expect(at("a").height / at("c").height).toBeGreaterThan(1.4);
     expect(at("r").bold).toBe(true);
@@ -142,12 +142,28 @@ describe("node sizes", () => {
     expect([at("r").hasChildren, at("c").hasChildren]).toEqual([true, false]);
   });
 
+  it("enlarges the first two depths, without passing the main node", () => {
+    const layout = layoutMap("M", lookup({ M: m(t("r", [t("a"), t("b", [t("c", [t("d")])])])) }))!;
+    const size = (id: string) => layout.byKey.get(`M/${id}`)!.fontSize;
+    // a and d are both leaves: only their depth differs
+    expect([size("a"), size("d")]).toEqual([18, BASE_FONT]);
+    expect(fontSizeFor(0, 2)).toBe(16);
+    expect(fontSizeFor(MAX_LEVEL, 1)).toBeLessThan(fontSizeFor(MAX_LEVEL + 1, 0));
+  });
+
+  it("counts depth through a sub-map", () => {
+    const maps = { M: m(t("r", [ptr("p", "S")])), S: m(t("s", [t("k", [t("l")])])) };
+    const layout = layoutMap("M", lookup(maps))!;
+    expect(layout.byKey.get("S/k")?.fontSize).toBe(fontSizeFor(1, 2));
+    expect(layout.byKey.get("S/l")?.fontSize).toBe(BASE_FONT);
+  });
+
   it("keeps the size of a folded node and caps very deep trees", () => {
     let deep = t("leaf");
     for (let i = 0; i < 12; i++) deep = t(`n${i}`, [deep]);
     const folded = { ...deep, collapsed: true };
     const layout = layoutMap("M", lookup({ M: m(t("r", [folded])) }))!;
-    expect(layout.byKey.get(`M/${folded.id}`)).toMatchObject({ level: 12, fontSize: fontSizeFor(MAX_LEVEL, false), hasChildren: true });
+    expect(layout.byKey.get(`M/${folded.id}`)).toMatchObject({ level: 12, fontSize: fontSizeFor(MAX_LEVEL, 1), hasChildren: true });
   });
 
   it("sizes a sub-map node by the sub-map, which cannot loop back", () => {
