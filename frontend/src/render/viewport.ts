@@ -40,7 +40,7 @@ export function ensureVisible(v: Viewport, wx: number, wy: number, width: number
   return dx || dy ? pan(v, dx, dy) : v;
 }
 
-/** The box around a node and its parent, which focus mode keeps on screen. */
+/** The box around the nodes focus mode keeps on screen. */
 export function focusBounds(nodes: readonly { x: number; y: number; width: number; height: number }[]): Bounds {
   return {
     minX: Math.min(...nodes.map((n) => n.x - n.width / 2)),
@@ -48,4 +48,26 @@ export function focusBounds(nodes: readonly { x: number; y: number; width: numbe
     maxX: Math.max(...nodes.map((n) => n.x + n.width / 2)),
     maxY: Math.max(...nodes.map((n) => n.y + n.height / 2)),
   };
+}
+
+type Box = { x: number; y: number; width: number; height: number };
+
+/** The share of a node's area that is on screen. */
+export function visibleFraction(v: Viewport, n: Box, width: number, height: number): number {
+  const left = (n.x - n.width / 2) * v.scale + v.x;
+  const top = (n.y - n.height / 2) * v.scale + v.y;
+  const w = n.width * v.scale;
+  const h = n.height * v.scale;
+  const ow = Math.max(0, Math.min(left + w, width) - Math.max(left, 0));
+  const oh = Math.max(0, Math.min(top + h, height) - Math.max(top, 0));
+  return w * h > 0 ? (ow * oh) / (w * h) : 0;
+}
+
+/**
+ * Focus mode: leaves the view alone while every node is at least 3/4 on screen,
+ * otherwise centres them, zooming out only if they do not fit at the current scale.
+ */
+export function frame(v: Viewport, nodes: readonly Box[], width: number, height: number, margin = 80): Viewport {
+  if (!nodes.length || nodes.every((n) => visibleFraction(v, n, width, height) >= 0.75)) return v;
+  return fit(focusBounds(nodes), width, height, margin, v.scale);
 }

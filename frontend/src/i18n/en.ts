@@ -69,7 +69,7 @@ const en = {
     zoomOut: "Zoom out",
     fit: "Fit",
     focus: "Focus",
-    focusHelp: "Keep the selected node and its parent in view",
+    focusHelp: "Keep the selected node, its parent and its latest child in view",
     addHere: "Add a node here",
     titleEdit: "Node title",
     fullscreen: "Full screen",

@@ -6,7 +6,7 @@ import { directionOfKey, navigate } from "../render/navigation";
 import type { ResolvedTheme } from "../render/palette";
 import { plusAngle, plusPosition, plusRadius, shapes } from "../render/shapes";
 import type { Viewport } from "../render/viewport";
-import { ensureVisible, fit, focusBounds, pan, zoomAt } from "../render/viewport";
+import { ensureVisible, fit, frame, pan, zoomAt } from "../render/viewport";
 import { FullscreenButton } from "./FullscreenButton";
 
 export type CanvasCommand = "edit" | "addChild" | "addSibling" | "delete" | "toggle" | "undo" | "redo";
@@ -31,7 +31,7 @@ interface Props {
   onEditDone: (title: string | null) => void;
   /** Tags picked in the filter: nodes with one of them stand out, the others fade. */
   highlight: ReadonlySet<string>;
-  /** Focus mode: the view follows the selected node and its parent. */
+  /** Focus mode: the view follows the selected node, its parent and its latest child, never zooming in. */
   focus: boolean;
   onFocus: (on: boolean) => void;
   /** Drawn over the top-right corner, such as the tag filter. */
@@ -84,8 +84,10 @@ export function MapCanvas({ layout, theme, label, fitKey, selection, onSelect, o
     if (!n) return;
     if (focus) {
       const parent = n.parentKey ? layout.byKey.get(n.parentKey) : undefined;
-      // Zooms in up to 1.5 so a lone pair is not shown tiny.
-      setView(fit(focusBounds(parent ? [n, parent] : [n]), size.width, size.height, 80, 1.5));
+      // Children are drawn in data order, where new ones are appended.
+      const child = layout.nodes.filter((c) => c.parentKey === n.key).at(-1);
+      const shown = [n, parent, child].filter((x) => x !== undefined);
+      setView((v) => frame(v, shown, size.width, size.height));
     } else setView((v) => ensureVisible(v, n.x, n.y, size.width, size.height));
   }, [selectedKey, layout, size, focus]);
 

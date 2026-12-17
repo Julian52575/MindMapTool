@@ -1,4 +1,4 @@
-import { ensureVisible, fit, focusBounds, MAX_SCALE, pan, zoomAt } from "./viewport";
+import { ensureVisible, fit, focusBounds, frame, MAX_SCALE, visibleFraction, pan, zoomAt } from "./viewport";
 
 describe("viewport", () => {
   it("zooms around a fixed screen point and clamps the scale", () => {
@@ -35,5 +35,19 @@ describe("viewport", () => {
     expect(b).toEqual({ minX: -10, minY: -5, maxX: 120, maxY: 60 });
     expect(fit(b, 1000, 1000, 40, 1.5).scale).toBe(1.5);
     expect(fit(b, 1000, 1000).scale).toBe(1);
+  });
+
+  it("frames focus nodes without zooming in", () => {
+    const a = { x: 0, y: 0, width: 100, height: 40 };
+    const b = { x: 300, y: 0, width: 100, height: 40 };
+    const v = { x: 500, y: 500, scale: 0.5 };
+    expect(frame(v, [a, b], 1000, 1000)).toBe(v);
+    // 3/4 on screen still counts as visible
+    expect(visibleFraction({ x: 25, y: 20, scale: 1 }, a, 1000, 1000)).toBe(0.75);
+    const off = { x: -2000, y: 0, scale: 0.5 };
+    const moved = frame(off, [a, b], 1000, 1000);
+    expect(moved.scale).toBe(0.5);
+    expect(visibleFraction(moved, a, 1000, 1000)).toBe(1);
+    expect(frame(off, [a, { ...b, x: 5000 }], 1000, 1000).scale).toBeLessThan(0.5);
   });
 });
