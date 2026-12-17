@@ -95,6 +95,14 @@ describe("app store", () => {
     }
   });
 
+  it("reconnects on startup from a connection kept across a reload (D84)", async () => {
+    const auth = new FakeAuth();
+    auth.resumable = true;
+    const m = await ready({ auth, records: [record("A", mindMap(topic("a", "A")), { pendingSync: true })] });
+    expect(state(m)).toMatchObject({ auth: "signedIn", sync: "saved" });
+    expect((await ready()).app.store.getState().auth).toBe("signedOut");
+  });
+
   it("syncs to Drive on sign-in, including maps that are not open (D15)", async () => {
     const m = await ready({ records: [record("A", mindMap(topic("a", "A")), { pendingSync: true }), record("B", mindMap(topic("b", "B")), { pendingSync: true })] });
     await m.app.signIn();

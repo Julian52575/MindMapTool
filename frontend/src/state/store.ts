@@ -287,6 +287,12 @@ export function createAppStore(deps: AppDeps) {
       const tabs = openTabs.filter((t) => cached.has(t));
       setSettings({ openTabs: tabs, activeTab: activeTab && tabs.includes(activeTab) ? activeTab : (tabs[0] ?? null) });
       await activate(get().settings.activeTab);
+      const resumed = deps.auth?.resume() ?? null;
+      if (resumed) {
+        drive = resumed;
+        set({ auth: "signedIn" });
+        await syncPending();
+      }
     },
 
     async signIn() {

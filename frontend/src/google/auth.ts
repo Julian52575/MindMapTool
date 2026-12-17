@@ -8,6 +8,8 @@ export const GAPI_SRC = "https://apis.google.com/js/api.js";
 /** Signs in, hands out a Drive client and picks files; swapped for a fake in tests. */
 export interface AuthProvider {
   signIn(): Promise<DriveClient>;
+  /** Restores the connection saved by an earlier sign-in in this tab, while its token is valid (D84). */
+  resume(): DriveClient | null;
   signOut(): void;
   /** Opens the Google Picker for a map.json made elsewhere (D5); resolves to its file id. */
   pickMapFile(): Promise<string | null>;
@@ -51,6 +53,10 @@ interface PickerBuilder {
 
 type GoogleWindow = Window & { google?: GoogleGlobal; gapi?: { load(name: string, cb: () => void): void } };
 
+type TokenStore = Pick<Storage, "getItem" | "setItem" | "removeItem">;
+type Token = { value: string; expires: number };
+export const TOKEN_KEY = "mindmaptool.driveToken";
+
 const loading = new Map<string, Promise<void>>();
 
 export function loadScript(src: string, doc: Document = document): Promise<void> {
@@ -75,7 +81,7 @@ export function loadScript(src: string, doc: Document = document): Promise<void>
 /** Google Identity Services token flow, in the browser only (D20). */
 export class GoogleAuth implements AuthProvider {
   private client: TokenClient | null = null;
-  private token: { value: string; expires: number } | null = null;
+  private token: Token | null = null;
   private pending: { resolve: (t: string) => void; reject: (e: Error) => void } | null = null;
 
   constructor(
@@ -83,7 +89,18 @@ export class GoogleAuth implements AuthProvider {
     private readonly apiKey: string,
     private readonly appId: string,
     private readonly win: GoogleWindow = window,
+    private readonly store: TokenStore = sessionStorage,
   ) {}
+
+  private setToken(token: Token | null): void {
+    this.token = token;
+    if (token) this.store.setItem(TOKEN_KEY, JSON.stringify(token));
+    else this.store.removeItem(TOKEN_KEY);
+  }
+
+  private drive(): DriveClient {
+    return new GoogleDriveClient((refresh) => this.accessToken(refresh));
+  }
 
   private async tokenClient(): Promise<TokenClient> {
     if (this.client) return this.client;
@@ -98,7 +115,7 @@ export class GoogleAuth implements AuthProvider {
         this.pending = null;
         if (r.error || !r.access_token) p?.reject(new Error(r.error ?? "no access token"));
         else {
-          this.token = { value: r.access_token, expires: Date.now() + ((r.expires_in ?? 3600) - 60) * 1000 };
+          this.setToken({ value: r.access_token, expires: Date.now() + ((r.expires_in ?? 3600) - 60) * 1000 });
           p?.resolve(r.access_token);
         }
       },
@@ -122,12 +139,27 @@ export class GoogleAuth implements AuthProvider {
 
   async signIn(): Promise<DriveClient> {
     await this.accessToken(true);
-    return new GoogleDriveClient((refresh) => this.accessToken(refresh));
+    return this.drive();
+  }
+
+  resume(): DriveClient | null {
+    let saved: Partial<Token> | null = null;
+    try {
+      saved = JSON.parse(this.store.getItem(TOKEN_KEY) ?? "null") as Partial<Token> | null;
+    } catch {
+      saved = null;
+    }
+    if (typeof saved?.value !== "string" || typeof saved.expires !== "number" || saved.expires <= Date.now()) {
+      this.setToken(null);
+      return null;
+    }
+    this.token = { value: saved.value, expires: saved.expires };
+    return this.drive();
   }
 
   signOut(): void {
     if (this.token) this.win.google?.accounts.oauth2.revoke(this.token.value);
-    this.token = null;
+    this.setToken(null);
   }
 
   async pickMapFile(): Promise<string | null> {

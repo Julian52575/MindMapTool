@@ -1,5 +1,11 @@
 import { GoogleDriveClient } from "../storage/googleDrive";
-import { DRIVE_SCOPE, GIS_SRC, GoogleAuth, loadScript } from "./auth";
+import { memoryStorage } from "../test/harness";
+import { DRIVE_SCOPE, GIS_SRC, GoogleAuth, TOKEN_KEY, loadScript } from "./auth";
+
+function tokenStore(initial: Record<string, string> = {}) {
+  const s = memoryStorage(initial);
+  return { ...s, removeItem: (k: string) => void s.data.delete(k) };
+}
 
 /** Resolves every script tag the module appends, as if it loaded. */
 function autoloadScripts(fail = false) {
@@ -85,6 +91,26 @@ describe("GoogleAuth", () => {
     expect(document.head.querySelector(`script[src="${GIS_SRC}"]`)).not.toBeNull();
     auth.signOut();
     expect(g.revoke).toHaveBeenCalledWith("tok");
+  });
+
+  it("keeps the token across a reload until it expires, and forgets it on sign-out", async () => {
+    const store = tokenStore();
+    const g = fakeGoogle({ access_token: "tok" });
+    await new GoogleAuth("c", "k", "a", g.win, store).signIn();
+    const reloaded = new GoogleAuth("c", "k", "a", g.win, store);
+    expect(reloaded.resume()).toBeInstanceOf(GoogleDriveClient);
+    expect(g.requests).toHaveLength(1);
+    reloaded.signOut();
+    expect(g.revoke).toHaveBeenCalledWith("tok");
+    expect(store.data.has(TOKEN_KEY)).toBe(false);
+    expect(new GoogleAuth("c", "k", "a", g.win, store).resume()).toBeNull();
+  });
+
+  it("drops an expired or corrupt saved token", () => {
+    const expired = tokenStore({ [TOKEN_KEY]: JSON.stringify({ value: "old", expires: Date.now() - 1 }) });
+    expect(new GoogleAuth("c", "k", "a", {} as Window, expired).resume()).toBeNull();
+    expect(expired.data.has(TOKEN_KEY)).toBe(false);
+    expect(new GoogleAuth("c", "k", "a", {} as Window, tokenStore({ [TOKEN_KEY]: "{" })).resume()).toBeNull();
   });
 
   it("reports refusals and cancelled pop-ups", async () => {

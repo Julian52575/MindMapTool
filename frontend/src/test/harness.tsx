@@ -18,9 +18,13 @@ export class FakeAuth implements AuthProvider {
   fail: Error | null = null;
   picked: string | null = null;
   signedOut = false;
+  resumable = false;
   async signIn() {
     if (this.fail) throw this.fail;
     return this.drive;
+  }
+  resume() {
+    return this.resumable ? this.drive : null;
   }
   signOut() {
     this.signedOut = true;
