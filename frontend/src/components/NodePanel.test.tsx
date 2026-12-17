@@ -76,4 +76,33 @@ describe("NodePanel", () => {
     await user.click(screen.getByRole("button", { name: "Preview" }));
     expect(document.querySelector(".note-preview")).toHaveStyle({ height: "240px" });
   });
+
+  it("saves the note editor height when the resize grip fires no pointerup", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    let notify = () => {};
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(cb: () => void) {
+          notify = cb;
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    try {
+      const { app } = await setup();
+      act(() => app.select({ kind: "node", key: "M/a" }));
+      const note = screen.getByLabelText("Note (Markdown)");
+      note.getBoundingClientRect = () => ({ height: 310 }) as DOMRect;
+      act(() => {
+        notify();
+        vi.advanceTimersByTime(250);
+      });
+      expect(app.store.getState().settings.noteHeight).toBe(310);
+    } finally {
+      vi.unstubAllGlobals();
+      vi.useRealTimers();
+    }
+  });
 });

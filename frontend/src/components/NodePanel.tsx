@@ -1,4 +1,4 @@
-import { useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { imageFileName, toWebp } from "../io/image";
 import type { TopicPatch } from "../model/tree";
@@ -35,6 +35,25 @@ export function NodePanel({ target, activeFolder, onEditTitle }: Props) {
   const [preview, setPreview] = useState(false);
   const [linkTarget, setLinkTarget] = useState("");
   const session = useRef(0);
+  const noteRef = useRef<HTMLTextAreaElement>(null);
+  const saveNoteHeight = (h: number) => {
+    if (h > 0 && h !== app.store.getState().settings.noteHeight) app.setSettings({ noteHeight: h });
+  };
+  // The resize grip often fires no pointerup, so watch the size itself; debounced to save once per drag.
+  useEffect(() => {
+    const el = noteRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const observer = new ResizeObserver(() => {
+      clearTimeout(timer);
+      timer = setTimeout(() => saveNoteHeight(Math.round(el.getBoundingClientRect().height)), 200);
+    });
+    observer.observe(el);
+    return () => {
+      clearTimeout(timer);
+      observer.disconnect();
+    };
+  });
   const ids = { heading: useId(), full: useId(), title: useId(), colour: useId(), note: useId(), link: useId(), image: useId() };
 
   const { folder, node, pointer, edit } = target;
@@ -147,11 +166,8 @@ export function NodePanel({ target, activeFolder, onEditTitle }: Props) {
               id={ids.note}
               rows={8}
               style={noteHeight ? { height: noteHeight } : undefined}
-              // The browser's resize grip has no event of its own: read the height when the drag ends.
-              onPointerUp={(e) => {
-                const h = Math.round(e.currentTarget.getBoundingClientRect().height);
-                if (h > 0 && h !== noteHeight) app.setSettings({ noteHeight: h });
-              }}
+              ref={noteRef}
+              onPointerUp={(e) => saveNoteHeight(Math.round(e.currentTarget.getBoundingClientRect().height))}
               value={edit.node.note}
               onFocus={fresh}
               aria-describedby={`${ids.note}-hint`}
