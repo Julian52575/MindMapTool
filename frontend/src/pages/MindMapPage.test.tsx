@@ -172,7 +172,12 @@ describe("Mind mapping page", () => {
     fireEvent.pointerUp(canvas, { pointerId: 4, clientX: 50, clientY: 0 });
     fireEvent.click(screen.getByRole("button", { name: "Zoom in" }));
     fireEvent.click(screen.getByRole("button", { name: "Zoom out" }));
+    const focus = screen.getByRole("button", { name: "Focus" });
+    fireEvent.click(focus);
+    expect(focus).toHaveAttribute("aria-pressed", "true");
+    expect(app.store.getState().settings.focusMode).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "Fit" }));
+    expect(focus).toHaveAttribute("aria-pressed", "false");
     fireEvent.wheel(canvas, { deltaY: 100 });
   });
 

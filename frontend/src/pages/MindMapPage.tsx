@@ -53,6 +53,7 @@ export function MindMapPage({ theme }: { theme: ResolvedTheme }) {
   const folder = useApp((s) => s.settings.activeTab);
   const selection = useApp((s) => s.selection);
   const toolbarHeight = useApp((s) => s.settings.toolbarHeight);
+  const focusMode = useApp((s) => s.settings.focusMode);
   const panelWidth = useApp((s) => s.settings.panelWidth) ?? PANEL_DEFAULT;
   const [livePanel, setLivePanel] = useState<number | null>(null);
   const savedHeight = useApp((s) => s.settings.panelHeight);
@@ -181,6 +182,8 @@ export function MindMapPage({ theme }: { theme: ResolvedTheme }) {
             editing={editing}
             onEditDone={finishEdit}
             highlight={highlight}
+            focus={focusMode}
+            onFocus={(on) => app.setSettings({ focusMode: on })}
             overlay={<TagFilter tags={tags} selected={highlight} onChange={setFilter} />}
           />
           <ResizeHandle

@@ -34,6 +34,8 @@ function Shell() {
   const route = useRoute();
   const theme = useResolvedTheme(useApp((s) => s.settings.theme));
   const message = useApp((s) => s.message);
+  const auth = useApp((s) => s.auth);
+  const lastSaved = useApp((s) => s.lastSaved);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -85,6 +87,11 @@ function Shell() {
         {route === "settings" && <SettingsPage />}
       </main>
       <footer>
+        <span className="drive-status">
+          {t(auth === "signedIn" ? "footer.connected" : auth === "unavailable" ? "footer.unavailable" : "footer.disconnected")}
+          {" · "}
+          {lastSaved ? t("footer.lastSaved", { time: new Date(lastSaved).toLocaleTimeString() }) : t("footer.neverSaved")}
+        </span>
         <span role="status" className="message">
           {message}
         </span>

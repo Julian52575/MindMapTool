@@ -13,6 +13,10 @@ export interface Settings {
   /** Width of the node panel in pixels; null = the default width. */
   panelWidth: number | null;
   panelHeight: number | null;
+  /** Height of the node note editor in pixels; null = its default height. */
+  noteHeight: number | null;
+  /** The canvas frames the selected node and its parent by itself. */
+  focusMode: boolean;
   openTabs: string[];
   activeTab: string | null;
 }
@@ -26,6 +30,8 @@ export const DEFAULT_SETTINGS: Settings = {
   toolbarHeight: null,
   panelWidth: null,
   panelHeight: null,
+  noteHeight: null,
+  focusMode: false,
   openTabs: [],
   activeTab: null,
 };
@@ -57,6 +63,8 @@ export function loadSettings(storage: Pick<Storage, "getItem"> = localStorage): 
     toolbarHeight: typeof s.toolbarHeight === "number" && s.toolbarHeight >= 0 ? Math.round(s.toolbarHeight) : null,
     panelWidth: typeof s.panelWidth === "number" && s.panelWidth >= 0 ? Math.round(s.panelWidth) : null,
     panelHeight: typeof s.panelHeight === "number" && s.panelHeight >= 0 ? Math.round(s.panelHeight) : null,
+    noteHeight: typeof s.noteHeight === "number" && s.noteHeight > 0 ? Math.round(s.noteHeight) : null,
+    focusMode: s.focusMode === true,
     openTabs: [...new Set(tabs)],
     activeTab: typeof s.activeTab === "string" && tabs.includes(s.activeTab) ? s.activeTab : (tabs[0] ?? null),
   };

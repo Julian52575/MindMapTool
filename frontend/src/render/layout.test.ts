@@ -173,8 +173,8 @@ describe("node sizes", () => {
 });
 
 describe("displayTitle", () => {
-  it("truncates long titles and shows an ellipsis for empty ones", () => {
+  it("keeps long titles whole and shows an ellipsis for empty ones", () => {
     expect(displayTitle("  ")).toBe("…");
-    expect(displayTitle("x".repeat(40))).toHaveLength(28);
+    expect(displayTitle("x".repeat(40))).toHaveLength(40);
   });
 });

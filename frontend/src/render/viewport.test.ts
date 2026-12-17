@@ -1,4 +1,4 @@
-import { ensureVisible, fit, MAX_SCALE, pan, zoomAt } from "./viewport";
+import { ensureVisible, fit, focusBounds, MAX_SCALE, pan, zoomAt } from "./viewport";
 
 describe("viewport", () => {
   it("zooms around a fixed screen point and clamps the scale", () => {
@@ -25,5 +25,15 @@ describe("viewport", () => {
     expect(ensureVisible(v, 500, 300, 1000, 600)).toBe(v);
     expect(ensureVisible(v, 10, 590, 1000, 600)).toEqual({ x: 70, y: -70, scale: 1 });
     expect(ensureVisible(v, 990, 10, 1000, 600)).toEqual({ x: -70, y: 70, scale: 1 });
+  });
+
+  it("frames a node and its parent, zooming in up to the given cap", () => {
+    const b = focusBounds([
+      { x: 0, y: 0, width: 20, height: 10 },
+      { x: 100, y: 50, width: 40, height: 20 },
+    ]);
+    expect(b).toEqual({ minX: -10, minY: -5, maxX: 120, maxY: 60 });
+    expect(fit(b, 1000, 1000, 40, 1.5).scale).toBe(1.5);
+    expect(fit(b, 1000, 1000).scale).toBe(1);
   });
 });

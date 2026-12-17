@@ -31,6 +31,8 @@ describe("settings", () => {
     );
     expect(s).toMatchObject({ theme: "dark", exportFormat: "svg", aiTool: "gemini", toolbarHeight: 12, openTabs: ["A", "B"], activeTab: "B" });
     expect(loadSettings(storage('{"toolbarHeight": -3}')).toolbarHeight).toBeNull();
+    expect(loadSettings(storage('{"noteHeight": 240.6, "focusMode": true}'))).toMatchObject({ noteHeight: 241, focusMode: true });
+    expect(loadSettings(storage('{"noteHeight": 0, "focusMode": "yes"}'))).toMatchObject({ noteHeight: null, focusMode: false });
     expect(loadSettings(storage('{"openTabs":["A"],"activeTab":"Z","theme":"neon"}'))).toMatchObject({ activeTab: "A", theme: "system" });
   });
 

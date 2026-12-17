@@ -6,7 +6,7 @@ import { directionOfKey, navigate } from "../render/navigation";
 import type { ResolvedTheme } from "../render/palette";
 import { plusAngle, plusPosition, plusRadius, shapes } from "../render/shapes";
 import type { Viewport } from "../render/viewport";
-import { ensureVisible, fit, pan, zoomAt } from "../render/viewport";
+import { ensureVisible, fit, focusBounds, pan, zoomAt } from "../render/viewport";
 import { FullscreenButton } from "./FullscreenButton";
 
 export type CanvasCommand = "edit" | "addChild" | "addSibling" | "delete" | "toggle" | "undo" | "redo";
@@ -31,6 +31,9 @@ interface Props {
   onEditDone: (title: string | null) => void;
   /** Tags picked in the filter: nodes with one of them stand out, the others fade. */
   highlight: ReadonlySet<string>;
+  /** Focus mode: the view follows the selected node and its parent. */
+  focus: boolean;
+  onFocus: (on: boolean) => void;
   /** Drawn over the top-right corner, such as the tag filter. */
   overlay?: ReactNode;
 }
@@ -49,7 +52,7 @@ interface Drag {
 }
 
 /** The radial map as SVG (D27): pan, zoom, click or arrow keys to select, drag a node onto another to reparent. */
-export function MapCanvas({ layout, theme, label, fitKey, selection, onSelect, onCommand, onMove, onAdd, onType, editing, onEditDone, highlight, overlay }: Props) {
+export function MapCanvas({ layout, theme, label, fitKey, selection, onSelect, onCommand, onMove, onAdd, onType, editing, onEditDone, highlight, focus, onFocus, overlay }: Props) {
   const { t } = useTranslation();
   const box = useRef<HTMLDivElement>(null);
   const svg = useRef<SVGSVGElement>(null);
@@ -78,8 +81,13 @@ export function MapCanvas({ layout, theme, label, fitKey, selection, onSelect, o
   const selectedKey = !selection ? undefined : selection.kind === "link" ? selection.to : selection.key;
   useEffect(() => {
     const n = selectedKey ? layout.byKey.get(selectedKey) : undefined;
-    if (n) setView((v) => ensureVisible(v, n.x, n.y, size.width, size.height));
-  }, [selectedKey, layout, size]);
+    if (!n) return;
+    if (focus) {
+      const parent = n.parentKey ? layout.byKey.get(n.parentKey) : undefined;
+      // Zooms in up to 1.5 so a lone pair is not shown tiny.
+      setView(fit(focusBounds(parent ? [n, parent] : [n]), size.width, size.height, 80, 1.5));
+    } else setView((v) => ensureVisible(v, n.x, n.y, size.width, size.height));
+  }, [selectedKey, layout, size, focus]);
 
   useEffect(() => {
     const el = svg.current;
@@ -275,7 +283,17 @@ export function MapCanvas({ layout, theme, label, fitKey, selection, onSelect, o
         <button type="button" onClick={() => zoom(1 / 1.2)} aria-label={t("canvas.zoomOut")}>
           −
         </button>
-        <button type="button" onClick={() => setView(fit(layout.bounds, size.width, size.height))}>
+        <button type="button" aria-pressed={focus} title={t("canvas.focusHelp")} onClick={() => onFocus(!focus)}>
+          {t("canvas.focus")}
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            // Fitting the whole map means leaving focus mode, or it would snap straight back.
+            onFocus(false);
+            setView(fit(layout.bounds, size.width, size.height));
+          }}
+        >
           {t("canvas.fit")}
         </button>
         <FullscreenButton />

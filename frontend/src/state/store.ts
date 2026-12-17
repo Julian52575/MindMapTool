@@ -51,6 +51,8 @@ export interface AppState {
   history: History;
   sync: SyncStatus;
   syncError: string | null;
+  /** When edits last reached the cache or Drive, in ms since the epoch. */
+  lastSaved: number | null;
   conflict: Conflict | null;
   confirm: ConfirmRequest | null;
   /** Polite announcements for screen readers and the status line. */
@@ -86,6 +88,7 @@ export function createAppStore(deps: AppDeps) {
     history: emptyHistory(),
     sync: "idle",
     syncError: null,
+    lastSaved: null,
     conflict: null,
     confirm: null,
     message: "",
@@ -244,7 +247,7 @@ export function createAppStore(deps: AppDeps) {
   /** Pushes every cached map with unsynced changes, loaded or not (D15). */
   async function syncNow() {
     if (!drive || !get().online) {
-      set({ sync: "local" });
+      set({ sync: "local", lastSaved: Date.now() });
       return;
     }
     set({ sync: "saving", syncError: null });
@@ -260,7 +263,7 @@ export function createAppStore(deps: AppDeps) {
         }
         await putRecord(res.record);
       }
-      set({ sync: "saved", driveMaps: await drive.listMaps() });
+      set({ sync: "saved", lastSaved: Date.now(), driveMaps: await drive.listMaps() });
     } catch (e) {
       set({ sync: "error", syncError: (e as Error).message });
     }

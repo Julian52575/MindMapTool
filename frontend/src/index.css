@@ -537,6 +537,9 @@ fieldset {
   text-align: center;
 }
 
+.note-preview {
+  overflow: auto;
+}
 .markdown img {
   max-width: 100%;
 }

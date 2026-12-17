@@ -62,4 +62,18 @@ describe("NodePanel", () => {
     fireEvent.keyDown(screen.getByRole("application"), { key: " " });
     expect(node(app, "a1").collapsed).toBe(false);
   });
+
+  it("keeps the note editor height across nodes and the preview", async () => {
+    const user = userEvent.setup();
+    const { app } = await setup();
+    act(() => app.select({ kind: "node", key: "M/a" }));
+    const note = screen.getByLabelText("Note (Markdown)");
+    note.getBoundingClientRect = () => ({ height: 240 }) as DOMRect;
+    fireEvent.pointerUp(note);
+    expect(app.store.getState().settings.noteHeight).toBe(240);
+    act(() => app.select({ kind: "node", key: "M/a1" }));
+    expect(screen.getByLabelText("Note (Markdown)")).toHaveStyle({ height: "240px" });
+    await user.click(screen.getByRole("button", { name: "Preview" }));
+    expect(document.querySelector(".note-preview")).toHaveStyle({ height: "240px" });
+  });
 });

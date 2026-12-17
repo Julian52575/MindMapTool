@@ -1,6 +1,13 @@
 /** English strings; other languages copy this shape (D8, D35). */
 const en = {
   app: { name: "Mind Map Tool", build: "Build {{commit}}" },
+  footer: {
+    connected: "Google Drive: connected",
+    disconnected: "Google Drive: not connected",
+    unavailable: "Google Drive: not configured",
+    lastSaved: "Last saved {{time}}",
+    neverSaved: "Not saved yet",
+  },
   common: { cancel: "Cancel", close: "Close", back: "Back" },
   nav: { label: "Pages", skip: "Skip to content", mindmap: "Mind mapping", parser: "Parser", settings: "Settings" },
   colours: { red: "Red", orange: "Orange", yellow: "Yellow", green: "Green", teal: "Teal", blue: "Blue", purple: "Purple", pink: "Pink", gray: "Gray" },
@@ -61,6 +68,8 @@ const en = {
     zoomIn: "Zoom in",
     zoomOut: "Zoom out",
     fit: "Fit",
+    focus: "Focus",
+    focusHelp: "Keep the selected node and its parent in view",
     addHere: "Add a node here",
     titleEdit: "Node title",
     fullscreen: "Full screen",

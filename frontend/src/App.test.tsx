@@ -8,6 +8,7 @@ describe("App", () => {
     expect(screen.getByRole("link", { name: "Mind mapping" })).toHaveAttribute("aria-current", "page");
     expect(screen.getByText(/No map is open/)).toBeInTheDocument();
     expect(screen.getByText(/^Build /)).toBeInTheDocument();
+    expect(screen.getByText(/Google Drive: (not connected|not configured) · Not saved yet/)).toBeInTheDocument();
     await expectNoA11yViolations();
   });
 

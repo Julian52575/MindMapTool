@@ -68,13 +68,11 @@ export const MAX_LEVEL = 5;
 const ROOT_BONUS = 1.15;
 /** Extra scale by depth: most maps stop at depth 3, so the upper branches get more room (D83). */
 const DEPTH_BOOST: Record<number, number> = { 1: 1.25, 2: 1.12 };
-const MAX_CHARS = 28;
-
 export const nodeKey = (folder: string, id: string) => `${folder}/${id}`;
 
+/** The full title: the node grows to fit it. */
 export function displayTitle(title: string): string {
-  const t = title.trim() || "…";
-  return t.length > MAX_CHARS ? `${t.slice(0, MAX_CHARS - 1)}…` : t;
+  return title.trim() || "…";
 }
 
 export function fontSizeFor(level: number, depth: number): number {

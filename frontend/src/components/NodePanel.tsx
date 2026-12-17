@@ -30,6 +30,7 @@ export function NodePanel({ target, activeFolder, onEditTitle }: Props) {
   const app = useActions();
   const maps = useApp((s) => s.maps);
   const cached = useApp((s) => s.cached);
+  const noteHeight = useApp((s) => s.settings.noteHeight);
   const suggestions = useMemo(() => allTags(maps), [maps]);
   const [preview, setPreview] = useState(false);
   const [linkTarget, setLinkTarget] = useState("");
@@ -138,11 +139,19 @@ export function NodePanel({ target, activeFolder, onEditTitle }: Props) {
             </button>
           </div>
           {preview ? (
-            <Markdown text={edit.node.note || t("panel.emptyNote")} images={maps[edit.folder].images} />
+            <div className="note-preview" style={noteHeight ? { height: noteHeight } : undefined}>
+              <Markdown text={edit.node.note || t("panel.emptyNote")} images={maps[edit.folder].images} />
+            </div>
           ) : (
             <textarea
               id={ids.note}
               rows={8}
+              style={noteHeight ? { height: noteHeight } : undefined}
+              // The browser's resize grip has no event of its own: read the height when the drag ends.
+              onPointerUp={(e) => {
+                const h = Math.round(e.currentTarget.getBoundingClientRect().height);
+                if (h > 0 && h !== noteHeight) app.setSettings({ noteHeight: h });
+              }}
               value={edit.node.note}
               onFocus={fresh}
               aria-describedby={`${ids.note}-hint`}
