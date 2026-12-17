@@ -29,6 +29,10 @@ for (const theme of ["light", "dark"] as const) {
       await page.getByRole("button", { name: "Icon: No icon" }).click();
       await expectAccessible(page);
       await page.keyboard.press("Escape");
+      // The pressed Focus toggle has its own colours.
+      await page.getByRole("button", { name: "Focus", exact: true }).click();
+      await expect(page.getByRole("button", { name: "Focus", exact: true })).toHaveAttribute("aria-pressed", "true");
+      await expectAccessible(page);
 
       await page.getByRole("button", { name: /Ask Claude/ }).click();
       await expect(page.getByRole("dialog")).toBeVisible();

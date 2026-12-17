@@ -484,6 +484,11 @@ fieldset {
   display: flex;
   gap: 0.3rem;
 }
+.zoom button[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--accent-text);
+  border-color: var(--accent);
+}
 .panel {
   position: relative;
   overflow: auto;
